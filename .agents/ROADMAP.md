@@ -21,20 +21,21 @@
 **Read first:** `AGENTS.md` (already done if you're here)
 
 ### Backend
-- [ ] **1.1** Create `backend/requirements.txt` with: `fastapi uvicorn[standard] pydantic networkx numpy shapely geopandas`
-- [ ] **1.2** Create `backend/main.py` with FastAPI app, CORS enabled for `http://localhost:5173`, and `GET /health` returning `{"status": "ok", "version": "0.1.0"}`
-- [ ] **1.3** Run `uvicorn main:app --reload` from `backend/`. Verify `http://localhost:8000/health` returns 200.
+- [x] **1.1** Create `backend/requirements.txt` with: `fastapi uvicorn[standard] pydantic networkx numpy shapely geopandas`
+- [x] **1.2** Create `backend/main.py` with FastAPI app, CORS enabled for `http://localhost:5173`, and `GET /health` returning `{"status": "ok", "version": "0.1.0"}`
+- [x] **1.3** Run `uvicorn main:app --reload` from `backend/`. Verify `http://localhost:8000/health` returns 200.
 
 ### Frontend
-- [ ] **1.4** Run `npm create vite@latest frontend -- --template react-ts` from the repo root.
-- [ ] **1.5** `cd frontend && npm install`
-- [ ] **1.6** Install map + styling deps: `npm install leaflet react-leaflet @types/leaflet tailwindcss autoprefixer postcss`
-- [ ] **1.7** Init Tailwind: `npx tailwindcss init -p`. Update `tailwind.config.js` content to `["./src/**/*.{ts,tsx}"]`.
-- [ ] **1.8** Add `@tailwind base/components/utilities` to `src/index.css`.
-- [ ] **1.9** Replace `src/App.tsx` with a dark sidebar + map placeholder layout (no Leaflet yet, just a div with a gray background and the title "Urban Flood Nowcasting").
-- [ ] **1.10** Run `npm run dev`. Verify the dashboard shell loads at `http://localhost:5173`.
+- [x] **1.4** Run `npm create vite@latest frontend -- --template react-ts` from the repo root.
+- [x] **1.5** `cd frontend && npm install`
+- [x] **1.6** Install map + styling deps: `npm install leaflet react-leaflet @types/leaflet tailwindcss autoprefixer postcss`
+- [x] **1.7** Init Tailwind: `npx tailwindcss init -p`. Update `tailwind.config.js` content to `["./src/**/*.{ts,tsx}"]`.
+- [x] **1.8** Add `@tailwind base/components/utilities` to `src/index.css`.
+- [x] **1.9** Replace `src/App.tsx` with a dark sidebar + map placeholder layout (no Leaflet yet, just a div with a gray background and the title "Urban Flood Nowcasting").
+- [x] **1.10** Run `npm run dev`. Verify the dashboard shell loads at `http://localhost:5173`.
 
 **Phase 1 complete when:** Both servers run simultaneously with no errors.
+
 
 ---
 

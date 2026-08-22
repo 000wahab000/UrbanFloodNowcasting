@@ -106,8 +106,7 @@ UrbanFloodNowcasting/
 | System architecture diagram | `.agents/architecture.md` |
 | Simulation math + assumptions | `.agents/simulation.md` |
 | SIH demo presentation flow | `.agents/demo.md` |
-| Ponytail audit of full spec | `.agents/ponytail_spec.md` |
-
+| Model funk-ups & solved issues | `.agents/model_funk_ups.md` |
 
 ---
 
@@ -153,3 +152,11 @@ If you hit an error:
 3. Fix the smallest necessary change.
 4. Re-run. Verify the fix.
 5. Do NOT rewrite the entire file because of one bug.
+
+---
+
+## 11. MODEL FUNK-UPS & SOLVED ISSUES
+
+See [.agents/model_funk_ups.md](file:///d:/wahab%20stuff/wahab%20code/UrbanFloodNowcasting/.agents/model_funk_ups.md) for the complete log of technical issues, root causes, and verified fixes. Always read it before troubleshooting build or environment issues.
+
+
