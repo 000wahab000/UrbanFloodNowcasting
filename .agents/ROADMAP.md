@@ -45,7 +45,7 @@
 **Read first:** `.agents/architecture.md`
 
 ### Synthetic Data
-- [ ] **2.1** In `backend/main.py`, add a function `build_synthetic_pilot_area()` that returns a Python dict with:
+- [x] **2.1** In `backend/main.py`, add a function `build_synthetic_pilot_area()` that returns a Python dict with:
   - `roads`: list of 20 road features (GeoJSON LineString with properties: `id`, `name`, `length_m`, `elevation_avg_m`)
   - `drainage_nodes`: list of 15 nodes (`id`, `lat`, `lon`, `elevation_m`, `capacity_m3_hr`, `type`: `manhole|inlet|outfall`)
   - `drainage_edges`: list of 20 directed edges (`id`, `from_node`, `to_node`, `length_m`, `diameter_m`, `slope`, `capacity_m3_hr`)
@@ -53,18 +53,19 @@
   - Use a grid-like road pattern with a few diagonal shortcuts
   - Place drainage nodes at road intersections and low-elevation points
   - `# ponytail: elevation is synthetic linear gradient N→S, use real DEM when available`
-- [ ] **2.2** Add `GET /roads` endpoint returning `build_synthetic_pilot_area()["roads"]` as GeoJSON FeatureCollection.
-- [ ] **2.3** Add `GET /drainage` endpoint returning both `drainage_nodes` and `drainage_edges`.
-- [ ] **2.4** Verify both endpoints return valid JSON with `curl http://localhost:8000/roads` and `curl http://localhost:8000/drainage`.
+- [x] **2.2** Add `GET /roads` endpoint returning `build_synthetic_pilot_area()["roads"]` as GeoJSON FeatureCollection.
+- [x] **2.3** Add `GET /drainage` endpoint returning both `drainage_nodes` and `drainage_edges`.
+- [x] **2.4** Verify both endpoints return valid JSON with `curl http://localhost:8000/roads` and `curl http://localhost:8000/drainage`.
 
 ### Leaflet Map
-- [ ] **2.5** Create `frontend/src/Map.tsx` with a React-Leaflet `MapContainer` centered on (19.07, 72.87), zoom 15, using OpenStreetMap tiles.
-- [ ] **2.6** Fetch `/roads` from backend on mount. Render each road as a `Polyline` with color based on risk level (default gray for no-risk).
-- [ ] **2.7** Fetch `/drainage` from backend on mount. Render drainage nodes as `CircleMarker` (blue = normal, red = overloaded). Render drainage edges as thin dashed `Polyline`.
-- [ ] **2.8** Add a `GET /scenarios` endpoint in `backend/main.py` returning the 4 preset scenarios: `light (20 mm/hr)`, `moderate (50 mm/hr)`, `heavy (80 mm/hr)`, `extreme (120 mm/hr)`.
-- [ ] **2.9** Verify map loads with roads and drainage visible.
+- [x] **2.5** Create `frontend/src/Map.tsx` with a React-Leaflet `MapContainer` centered on (19.07, 72.87), zoom 15, using OpenStreetMap tiles.
+- [x] **2.6** Fetch `/roads` from backend on mount. Render each road as a `Polyline` with color based on risk level (default gray for no-risk).
+- [x] **2.7** Fetch `/drainage` from backend on mount. Render drainage nodes as `CircleMarker` (blue = normal, red = overloaded). Render drainage edges as thin dashed `Polyline`.
+- [x] **2.8** Add a `GET /scenarios` endpoint in `backend/main.py` returning the 4 preset scenarios: `light (20 mm/hr)`, `moderate (50 mm/hr)`, `heavy (80 mm/hr)`, `extreme (120 mm/hr)`.
+- [x] **2.9** Verify map loads with roads and drainage visible.
 
 **Phase 2 complete when:** Map shows roads (gray lines), drainage nodes (circles), and drainage edges (dashed lines).
+
 
 ---
 
