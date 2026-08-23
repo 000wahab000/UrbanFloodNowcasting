@@ -36,75 +36,56 @@ Variables:
 MVP uses `C = 0.80` for all areas (mixed urban assumption).
 `# ponytail: uniform C=0.80, use land-cover GIS when available`
 
-**Catchment area:** Each drainage node owns a Voronoi-like service area.
-For MVP, assume each of 15 nodes serves equal share of total pilot area (~400m × 400m = 160,000 m²).
-Area per node = 160,000 / 15 ≈ 10,667 m².
+**Map Extent vs Simulation Domain Separation:**
+- `MAP_EXTENT`: 7,333,459.2 m² (~7.33 km², GIS bounding box lat 19.050–19.082, lon 72.860–72.880) — used strictly for visual GIS map context.
+- `MODEL_DOMAIN`: 750,000.0 m² (~0.75 km², Synthetic Kurla Prototype Catchment) — the actual sub-catchment hydraulically served by the 15-node drainage network.
+- `NODE_COUNT` = 15 nodes.
+- `CATCHMENT_AREA_M2_PER_NODE` = 750,000.0 / 15 = 50,000.0 m² per node.
 
-**Example calculation (80 mm/hr):**
-```
-I = 80 mm/hr ÷ 1000 = 0.08 m/hr
-Q_per_node = 0.80 × 0.08 × 10667 = 682.7 m³/hr
-```
+"The 7.33 km² map is a geographic visualization extent. The prototype hydraulically simulates only a smaller synthetic catchment (~0.75 km²) represented by the available drainage and road network."
 
 ---
 
-## Step 3: Drainage Capacity (Manning's Approximation)
+## Step 3: Flow Propagation & Drainage Capacity (P0-3 Fix)
 
-Manning's pipe flow formula (approximate, for circular pipe flowing full):
+Flow is propagated downstream along the directed acyclic pipe graph (DAG) in topological order.
 
-`Q_capacity = (1/n) × A_pipe × R^(2/3) × S^(1/2)`
-
-Variables:
-- `n` = roughness coefficient (0.013 for concrete, 0.015 for brick)
-- `A_pipe` = cross-sectional area = π × (D/2)² (m²)
-- `R` = hydraulic radius ≈ D/4 for full circular pipe (m)
-- `S` = slope (m/m)
-
-MVP synthetic values per edge:
-- `diameter_m`: 0.3–0.8 m
-- `slope`: 0.001–0.005
-- `n`: 0.013
-
-`# ponytail: Manning's is an approximation for full-pipe conditions. Real drainage is partially full. Use SWMM for production.`
-
-**Utilization ratio:**
-```
-utilization_ratio = inflow_m3_hr / capacity_m3_hr
-```
-
-Status thresholds:
-- `< 0.70` → NORMAL
-- `0.70–0.90` → WARNING
-- `0.90–1.00` → HIGH_UTILIZATION
-- `> 1.00` → OVER_CAPACITY
+For each node:
+1. `total_inflow_m3_hr = direct_runoff_m3_hr + upstream_inflow_m3_hr`
+2. `available_capacity_m3_hr = sum(Manning_capacity of outgoing pipe edges)`
+3. If node is an `outfall`:
+   - Outflow discharged from system = `min(total_inflow, outfall_design_capacity)`
+   - Overflow = `max(0, total_inflow - outfall_design_capacity)`
+4. Else:
+   - Transferred downstream outflow = `min(total_inflow, available_capacity)`
+   - `overflow_m3_hr = max(0, total_inflow - available_capacity)`
+   - Transferred outflow is allocated proportionally to outgoing edges based on their Manning capacities.
 
 ---
 
-## Step 4: Overflow Calculation
+## Step 4: Conservative Surface Overflow Allocation (P0-4 Fix)
 
+Node overflow is allocated to the 3 nearest road midpoints using **normalized inverse-distance weighting**:
 ```python
-if inflow <= capacity:
-    overflow = 0
-else:
-    overflow = inflow - capacity  # m³/hr
+w_i = 1.0 / max(distance_m_i, 1.0)
+normalized_w_i = w_i / sum(w)
+allocated_flow_m3_hr = node_overflow_m3_hr * normalized_w_i
 ```
-
-No negative overflow. Overflow is surface water that the pipe cannot absorb.
+This guarantees exact mass conservation ($\sum \text{allocated\_flow} = \text{node\_overflow}$).
 
 ---
 
-## Step 5: Surface Water Accumulation
+## Step 5: Dimensional Flood Depth Calculation (P0-2 Fix)
 
-`# ponytail: no 2D Navier-Stokes. Linear accumulation from nearby overflow.`
-
-For each road segment:
-1. Find all drainage nodes within 100m.
-2. Sum their `overflow_m3_hr`.
-3. Apply terrain factor: lower elevation = higher accumulation.
-   - `terrain_factor = 1.0 + (max_elevation - road_elevation) / max_elevation`
-4. `flood_depth_cm = (total_overflow / road_length_m) × terrain_factor × 10`
-
-This is a gross simplification. It produces spatially varying depths without a 2D solver.
+Formula:
+```python
+surface_water_volume_m3 = contributing_overflow_m3_hr * SIMULATION_DURATION_HR
+effective_surface_area_m2 = road_length_m * EFFECTIVE_ROAD_WIDTH_M  # Prototype width assumption = 10.0 m
+base_depth_m = surface_water_volume_m3 / effective_surface_area_m2
+flood_depth_m = base_depth_m * terrain_pooling_factor
+flood_depth_cm = flood_depth_m * 100.0
+```
+Units: $\frac{\text{m}^3}{\text{m}^2} = \text{m} \rightarrow \text{cm}$. Dimensionally valid.
 
 ---
 

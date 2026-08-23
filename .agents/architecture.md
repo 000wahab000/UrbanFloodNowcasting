@@ -18,7 +18,13 @@ NetworkX Graph + NumPy math
 ```
 User Input: rainfall_mm_hr, forecast_horizon_hours
         ↓
-calculate_runoff()          → Q = C × I × A  (m³/hr)
+Model Domain Filtering      → Synthetic Kurla Catchment (~0.75 km², 15 nodes)
+        ↓
+calculate_runoff()          → Q = C × I × A_domain  (m³/hr)
+```
+
+> **Note on Model Domain Scope**:
+> "The 7.33 km² map is a geographic visualization extent. The prototype hydraulically simulates only a smaller synthetic catchment (~0.75 km²) represented by the available drainage and road network."
         ↓
 build_drainage_graph()      → NetworkX DiGraph of nodes + edges
         ↓

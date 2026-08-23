@@ -340,15 +340,18 @@ export default function App() {
                 </svg>
               </div>
 
-              {/* Card 4: People at Risk */}
+              {/* Card 4: Flooded Surface Area (Primary Computed Simulation Metric - Requirement 9) */}
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex justify-between items-center">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">People at Risk (Est.)</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Flooded Surface Area</h3>
                   <div className="text-2xl font-extrabold text-white mt-1">
-                    {(simResult?.people_at_risk ?? 12450).toLocaleString()}
+                    {simResult?.flooded_surface_area_m2
+                      ? `${(simResult.flooded_surface_area_m2 / 1000).toFixed(1)}k m²`
+                      : '0.0 m²'}
                   </div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">Computed surface storage area</div>
                 </div>
-                <div className="text-3xl text-slate-500">👥</div>
+                <div className="text-3xl text-slate-500">📐</div>
               </div>
             </div>
           </div>

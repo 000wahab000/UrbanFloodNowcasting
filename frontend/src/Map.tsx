@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, Tooltip, Marker } from 'react-leaflet';
+import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, Tooltip, Marker, Rectangle } from 'react-leaflet';
 import L from 'leaflet';
 import type { RoadFeature, DrainageNode, DrainageEdge, MapLayerState } from './types';
 
@@ -89,48 +89,48 @@ export default function FloodMap({
           url={tileUrl}
         />
 
-        {/* 1. Drainage Edges */}
-        {layers.drainageNetwork && drainageEdges.map((edge) => {
-          const fromCoords = nodeMap.get(edge.from_node);
-          const toCoords = nodeMap.get(edge.to_node);
-          if (!fromCoords || !toCoords) return null;
+        {/* Prototype Simulation Domain Boundary Overlay (Requirement 10) */}
+        <Rectangle
+          bounds={[[19.050, 72.858], [19.082, 72.882]]}
+          pathOptions={{
+            color: '#3b82f6',
+            weight: 2,
+            dashArray: '6, 6',
+            fillColor: '#3b82f6',
+            fillOpacity: 0.04
+          }}
+        />
 
+        {/* 1. Neutral Base Road Network (Requirement 6 - Thin neutral base lines) */}
+        {layers.roadNetwork && roads.map((road) => {
+          const positions: [number, number][] = road.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           return (
             <Polyline
-              key={edge.id}
-              positions={[fromCoords, toCoords]}
+              key={`base-${road.properties.id}`}
+              positions={positions}
               pathOptions={{
-                color: '#38bdf8',
-                weight: 2,
-                dashArray: '4, 8',
-                opacity: 0.7
+                color: '#475569',
+                weight: 3,
+                opacity: 0.4
               }}
-            >
-              <Tooltip sticky>
-                <div className="font-mono text-xs">
-                  <strong>Pipe {edge.id}</strong> ({edge.from_node} &rarr; {edge.to_node})
-                  <br />
-                  Dia: {edge.diameter_m}m | Capacity: {edge.capacity_m3_hr} m³/hr
-                </div>
-              </Tooltip>
-            </Polyline>
+            />
           );
         })}
 
-        {/* 2. Road Network */}
-        {layers.roadNetwork && roads.map((road) => {
+        {/* 2. Flood Risk & Active Route Overlay (Requirement 6 - Thicker colored segments) */}
+        {layers.floodRisk && roads.map((road) => {
           const positions: [number, number][] = road.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           const color = getRoadColor(road.properties.id, road.properties.risk_level);
           const isRoute = safestRouteIds.includes(road.properties.id) || fastestRouteIds.includes(road.properties.id);
 
           return (
             <Polyline
-              key={road.properties.id}
+              key={`risk-${road.properties.id}`}
               positions={positions}
               pathOptions={{
                 color: color,
                 weight: isRoute ? 8 : 6,
-                opacity: 0.9,
+                opacity: 0.85,
                 dashArray: isRoute && fastestRouteIds.includes(road.properties.id) ? '8, 8' : undefined
               }}
               eventHandlers={{
@@ -140,6 +140,8 @@ export default function FloodMap({
               <Tooltip sticky>
                 <div className="font-mono text-xs">
                   <strong>{road.properties.name}</strong> ({road.properties.id})
+                  <br />
+                  Class: {road.properties.road_class || 'COLLECTOR'} | Width: {road.properties.effective_width_m || 14}m
                   <br />
                   Elev: {road.properties.elevation_avg_m}m | Length: {road.properties.length_m}m
                   {road.properties.flood_depth_cm !== undefined && (
@@ -154,18 +156,58 @@ export default function FloodMap({
           );
         })}
 
-        {/* 3. Drainage Nodes */}
+        {/* 3. Drainage Edges (Requirement 3 - Exact node-to-node dashed lines) */}
+        {layers.drainageNetwork && drainageEdges.map((edge) => {
+          const fromCoords = nodeMap.get(edge.from_node);
+          const toCoords = nodeMap.get(edge.to_node);
+          if (!fromCoords || !toCoords) return null;
+
+          return (
+            <Polyline
+              key={edge.id}
+              positions={[fromCoords, toCoords]}
+              pathOptions={{
+                color: '#38bdf8',
+                weight: 2,
+                dashArray: '4, 6',
+                opacity: 0.8
+              }}
+            >
+              <Tooltip sticky>
+                <div className="font-mono text-xs">
+                  <strong>Drainage Pipe {edge.id}</strong> ({edge.from_node} &rarr; {edge.to_node})
+                  <br />
+                  Dia: {edge.diameter_m}m | Capacity: {edge.capacity_m3_hr} m³/hr
+                </div>
+              </Tooltip>
+            </Polyline>
+          );
+        })}
+
+        {/* 4. Drainage Nodes (Requirement 6 & 7 - Small markers + Backend Inspector) */}
         {layers.drainageNetwork && drainageNodes.map((node) => {
           const color = getNodeColor(node);
+
+          // Find connected drainage edges
+          const connectedEdgeIds = drainageEdges
+            .filter(e => e.from_node === node.id || e.to_node === node.id)
+            .map(e => e.id);
+
+          // Snapped roads
+          const connectedRoads = node.snapped_road_ids
+            ? roads.filter(r => node.snapped_road_ids?.includes(r.properties.id)).map(r => r.properties.name)
+            : [];
+
+          const utilPct = node.utilization_ratio !== undefined ? (node.utilization_ratio * 100).toFixed(1) : '0.0';
 
           return (
             <CircleMarker
               key={node.id}
               center={[node.lat, node.lon]}
-              radius={node.type === 'outfall' ? 8 : 6}
+              radius={node.type === 'outfall' ? 7 : 5}
               pathOptions={{
                 fillColor: color,
-                fillOpacity: 0.9,
+                fillOpacity: 0.95,
                 color: '#ffffff',
                 weight: 1.5
               }}
@@ -173,13 +215,43 @@ export default function FloodMap({
                 click: () => onNodeClick && onNodeClick(node.id)
               }}
             >
-              <Popup>
-                <div className="font-mono text-xs">
-                  <h4 className="font-bold text-slate-800 border-b pb-1 mb-1">{node.id} ({node.type.toUpperCase()})</h4>
-                  <div>Latitude: {node.lat}</div>
-                  <div>Longitude: {node.lon}</div>
-                  <div>Elevation: {node.elevation_m}m</div>
-                  <div>Design Capacity: {node.capacity_m3_hr} m³/hr</div>
+              <Popup className="node-inspector-popup">
+                <div className="font-sans text-xs p-1 min-w-[220px]">
+                  <div className="flex items-center justify-between border-b pb-1 mb-2">
+                    <span className="font-bold font-mono text-sm text-slate-900">{node.id}</span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded text-white ${
+                      node.status === 'OVER_CAPACITY' ? 'bg-red-600' :
+                      node.type === 'outfall'          ? 'bg-purple-600' :
+                      node.status === 'WARNING'        ? 'bg-amber-600' : 'bg-sky-600'
+                    }`}>
+                      {node.status || node.type.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="font-semibold text-slate-800 mb-1">{node.name || `Node ${node.id}`}</div>
+
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[11px] bg-slate-100 p-2 rounded text-slate-700 mb-2">
+                    <div>Type: <span className="font-bold text-slate-900">{node.type}</span></div>
+                    <div>Elevation: <span className="font-bold text-slate-900">{node.elevation_m}m</span></div>
+                    <div>Catchment: <span className="font-bold text-slate-900">50,000 m²</span></div>
+                    <div>Capacity: <span className="font-bold text-slate-900">{node.capacity_m3_hr} m³/h</span></div>
+                    <div>Inflow: <span className="font-bold text-slate-900">{node.inflow_m3_hr ? Math.round(node.inflow_m3_hr) : 0} m³/h</span></div>
+                    <div>Outflow: <span className="font-bold text-slate-900">{node.outflow_m3_hr ? Math.round(node.outflow_m3_hr) : 0} m³/h</span></div>
+                    <div>Overflow: <span className="font-bold text-red-600">{node.overflow_m3_hr ? Math.round(node.overflow_m3_hr) : 0} m³/h</span></div>
+                    <div>Utilized: <span className="font-bold text-slate-900">{utilPct}%</span></div>
+                  </div>
+
+                  {connectedRoads.length > 0 && (
+                    <div className="text-[10px] text-slate-600 mb-1">
+                      <strong>Snapped Roads:</strong> {connectedRoads.join(', ')}
+                    </div>
+                  )}
+
+                  {connectedEdgeIds.length > 0 && (
+                    <div className="text-[10px] text-slate-600">
+                      <strong>Connected Pipes:</strong> {connectedEdgeIds.join(', ')}
+                    </div>
+                  )}
                 </div>
               </Popup>
             </CircleMarker>
@@ -227,6 +299,17 @@ export default function FloodMap({
             <span className="w-3 h-3 rounded-full bg-red-600 animate-pulse" />
             <span className="text-slate-300">Severe (&gt; 0.60 m)</span>
           </div>
+        </div>
+      </div>
+
+      {/* Prototype Simulation Domain Disclaimer Overlay (Requirement 10) */}
+      <div className="absolute bottom-4 right-4 z-[1000] bg-slate-900/95 backdrop-blur border border-blue-800/80 px-3 py-2 rounded-lg text-[11px] font-sans text-blue-300 max-w-xs shadow-xl">
+        <div className="font-bold flex items-center gap-1.5 text-white text-xs">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse"></span>
+          <span>Prototype Simulation Domain</span>
+        </div>
+        <div className="text-[10px] text-slate-400 mt-1 leading-tight">
+          Only the highlighted prototype catchment (~0.75 km²) is hydraulically simulated. Surrounding map is for GIS context.
         </div>
       </div>
     </div>
