@@ -21,6 +21,7 @@ export interface DrainageNode {
   elevation_m: number;
   capacity_m3_hr: number;
   type: 'manhole' | 'inlet' | 'outfall';
+  inflow_m3_hr?: number;
   utilization_ratio?: number;
   overflow_m3_hr?: number;
   status?: 'NORMAL' | 'WARNING' | 'HIGH_UTILIZATION' | 'OVER_CAPACITY';
@@ -48,4 +49,51 @@ export interface Scenario {
 export interface HealthStatus {
   status: string;
   version: string;
+}
+
+export interface SimulationResult {
+  rainfall_mm_hr: number;
+  overall_risk: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  max_depth_cm: number;
+  affected_streets: number;
+  people_at_risk: number;
+  roads: {
+    type: 'FeatureCollection';
+    features: RoadFeature[];
+  };
+  nodes: DrainageNode[];
+  edges: DrainageEdge[];
+}
+
+export interface RouteResponse {
+  fastest_route: {
+    road_ids: string[];
+    distance_km: number;
+    eta_min: number;
+    risk_level: string;
+  };
+  safest_route: {
+    road_ids: string[];
+    distance_km: number;
+    eta_min: number;
+    risk_level: string;
+  };
+  explanation: string;
+}
+
+export interface AlertItem {
+  id: string;
+  title: string;
+  location: string;
+  time: string;
+  message: string;
+  level: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface MapLayerState {
+  roadNetwork: boolean;
+  drainageNetwork: boolean;
+  floodRisk: boolean;
+  waterDepth: boolean;
+  satelliteView: boolean;
 }

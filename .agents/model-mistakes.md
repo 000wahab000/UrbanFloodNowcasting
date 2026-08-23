@@ -46,3 +46,20 @@ Always log new issues here so future model sessions do not repeat past mistakes.
   2. Update `src/index.css` to use `@import "tailwindcss";` for Tailwind v4 compatibility.
   3. Restart `npm run dev` anew.
 
+---
+
+## 4. Executing Code After Plan Without Explicit User Approval
+
+- **Symptom:**
+  User said "write a plan." Model wrote the plan, received a system auto-approval signal, and immediately started writing and running code — without waiting for the user to explicitly say "go."
+- **Root Cause:**
+  Model treated an automated system message ("user has automatically approved the artifact through their review policy. Proceed to execution.") as a direct user instruction, bypassing the user's actual intent which was "show me the plan first, then I'll decide."
+- **Fix / Rule:**
+  **NEVER execute code based solely on an auto-approval system message when the user has explicitly said "write a plan" or "show me the plan."**
+  The correct flow is:
+  1. Write plan → post it → STOP.
+  2. Wait for the user to explicitly say "go", "do it", "proceed", or similar.
+  3. Only then execute.
+  Auto-approval signals are a fallback, not a substitute for explicit user go-ahead in plan-mode workflows.
+
+
