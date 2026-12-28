@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import FloodMap from './Map';
+import { fetchDrainage, fetchHealth, fetchRoads, fetchRoute, fetchSimulation } from './api';
 import type { HealthStatus, RoadFeature, DrainageNode, DrainageEdge, Scenario, SimulationResult, RouteResponse, AlertItem, MapLayerState } from './types';
 
 export default function App() {
@@ -12,7 +13,7 @@ export default function App() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
 
   const [rainfall, setRainfall] = useState<number>(68);
-  const [forecastHorizon, setForecastHorizon] = useState<number>(1);
+  const [forecastHorizon] = useState<number>(1);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
   const [selectedRoadId, setSelectedRoadId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -38,28 +39,26 @@ export default function App() {
 
   // Initial Data Load & Initial Simulation
   useEffect(() => {
-    fetch('http://localhost:8000/health')
-      .then((res) => res.json())
+    fetchHealth()
       .then((data) => setBackendHealth(data))
       .catch(() => setBackendError('Backend Offline — Start uvicorn server at localhost:8000'));
 
-    fetch('http://localhost:8000/roads')
-      .then((res) => res.json())
-      .then((data) => setRoads(data.features || []))
+    fetchRoads()
+      .then((data) => setRoads((data.features || []) as RoadFeature[]))
       .catch((err) => console.error('Failed to load roads:', err));
 
-    fetch('http://localhost:8000/drainage')
-      .then((res) => res.json())
+    fetchDrainage()
       .then((data) => {
-        setDrainageNodes(data.nodes || []);
-        setDrainageEdges(data.edges || []);
+        setDrainageNodes((data.nodes || []) as DrainageNode[]);
+        setDrainageEdges((data.edges || []) as DrainageEdge[]);
       })
       .catch((err) => console.error('Failed to load drainage:', err));
 
-    fetch('http://localhost:8000/scenarios')
-      .then((res) => res.json())
-      .then((data) => setScenarios(data || []))
-      .catch((err) => console.error('Failed to load scenarios:', err));
+    setScenarios([
+      { id: 'mod', name: 'Moderate (2024 avg)', rainfall_mm_hr: 40, description: 'Cached demo scenario' },
+      { id: 'heavy', name: 'Heavy (Jul 2019)', rainfall_mm_hr: 75, description: 'Cached demo scenario' },
+      { id: 'cloud', name: 'Cloudburst (Jul 2005)', rainfall_mm_hr: 120, description: 'Cached demo scenario' },
+    ]);
 
     // Run initial simulation for 68mm/hr
     runSimulation(68);
@@ -67,12 +66,7 @@ export default function App() {
 
   const runSimulation = (rainVal: number) => {
     setIsSimulating(true);
-    fetch('http://localhost:8000/simulate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rainfall_mm_hr: rainVal, forecast_horizon_hr: forecastHorizon })
-    })
-      .then((res) => res.json())
+    fetchSimulation(rainVal, forecastHorizon)
       .then((data: SimulationResult) => {
         setSimResult(data);
         if (data.roads?.features) {
@@ -90,12 +84,7 @@ export default function App() {
 
   const calculateRoute = () => {
     setIsRouting(true);
-    fetch('http://localhost:8000/route', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source_road_id: sourceRoad, destination_road_id: destRoad, rainfall_mm_hr: rainfall })
-    })
-      .then((res) => res.json())
+    fetchRoute(sourceRoad, destRoad, rainfall)
       .then((data: RouteResponse) => {
         setRouteResult(data);
         setIsRouting(false);
@@ -126,6 +115,7 @@ export default function App() {
           </h1>
           <p className="text-xs text-slate-400 font-medium">
             Predicting Street-Level Flooding • Enabling Safer Journeys
+            {backendHealth?.status === 'static-demo' ? ' • Static demo using cached snapshots' : ''}
           </p>
         </div>
         <div className="flex items-center gap-6 text-xs font-mono">
@@ -138,8 +128,10 @@ export default function App() {
             <span className="font-bold text-white">Mumbai 30 May 2005</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-emerald-400 font-semibold uppercase tracking-wider text-[11px]">System Online</span>
+            <span className={`w-2.5 h-2.5 rounded-full animate-pulse ${backendError ? 'bg-red-500' : 'bg-emerald-500'}`} />
+            <span className={`font-semibold uppercase tracking-wider text-[11px] ${backendError ? 'text-red-400' : 'text-emerald-400'}`}>
+              {backendError || (backendHealth?.status === 'static-demo' ? 'Static demo' : 'System Online')}
+            </span>
           </div>
         </div>
       </header>
@@ -181,18 +173,14 @@ export default function App() {
               {/* Scenario Presets — calibrated against documented Mumbai monsoon events */}
               <div className="pt-3 border-t border-slate-800 space-y-1">
                 <div className="text-[10px] uppercase tracking-wider text-slate-500 px-1 mb-2">Scenario Presets</div>
-                {[
-                  { label: 'Moderate (2024 avg)', val: 40 },
-                  { label: 'Heavy (Jul 2019)', val: 75 },
-                  { label: 'Cloudburst (Jul 2005)', val: 120 },
-                ].map((s) => (
+                {scenarios.map((s) => (
                   <button
-                    key={s.val}
-                    onClick={() => { setRainfall(s.val); runSimulation(s.val); }}
+                    key={s.id}
+                    onClick={() => { setRainfall(s.rainfall_mm_hr); runSimulation(s.rainfall_mm_hr); }}
                     className="w-full flex justify-between items-center px-3.5 py-2 rounded-lg text-xs font-mono text-slate-300 hover:bg-slate-800 hover:text-white transition border border-slate-800 hover:border-slate-600"
                   >
-                    <span>{s.label}</span>
-                    <span className="text-blue-400 font-bold">{s.val} mm/hr</span>
+                    <span>{s.name}</span>
+                    <span className="text-blue-400 font-bold">{s.rainfall_mm_hr} mm/hr</span>
                   </button>
                 ))}
               </div>
@@ -256,6 +244,16 @@ export default function App() {
                   onNodeClick={(id) => setSelectedNodeId(id)}
                 />
               </div>
+              {(selectedRoad || selectedNode) && (
+                <div className="absolute bottom-3 left-3 z-[1000] bg-slate-900/90 backdrop-blur border border-slate-800 px-3 py-2 rounded-lg text-xs font-mono">
+                  {selectedRoad && (
+                    <div>Road {selectedRoad.properties.name} · {selectedRoad.properties.risk_level ?? 'UNRATED'}</div>
+                  )}
+                  {selectedNode && (
+                    <div>Node {selectedNode.name || selectedNode.id} · {selectedNode.status ?? selectedNode.type}</div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* RIGHT STATS PANEL (4 cols) */}

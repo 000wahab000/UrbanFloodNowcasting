@@ -1,5 +1,8 @@
 # Neernetra — Urban Flood Nowcasting System (SIH 2026 Prototype)
 
+**Live Demo:** https://000wahab000.github.io/UrbanFloodNowcasting/  
+Static GitHub Pages demo. The dashboard replays cached Kurla simulation snapshots instead of a live FastAPI hydraulic run.
+
 ## Model Domain Disclaimer
 > **The 7.33 km² map is a geographic visualization extent. The prototype hydraulically simulates only a smaller synthetic catchment (~0.75 km²) represented by the available drainage and road network.**
 

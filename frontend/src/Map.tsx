@@ -1,4 +1,3 @@
-import React from 'react';
 import { MapContainer, TileLayer, Polyline, CircleMarker, Popup, Tooltip, Marker, Rectangle } from 'react-leaflet';
 import L from 'leaflet';
 import type { RoadFeature, DrainageNode, DrainageEdge, MapLayerState } from './types';
